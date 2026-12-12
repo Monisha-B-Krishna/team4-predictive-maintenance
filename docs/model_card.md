@@ -32,25 +32,35 @@ Current values of 14 informative sensors, plus rolling mean, standard deviation 
 | Linear regression | Same 140 features, straight-line model |
 | Threshold rule (s11) | Alert when s11 (HPC static pressure) 10-cycle average is 3 std devs above its healthy level |
 
-## Results (run of 12 Dec 2026; refreshed by `evaluate.py`)
-| Metric | Random forest | Mean-RUL baseline |
+## Results (final run, 12 Dec 2026; source: `outputs/metrics.json`)
+| Held-out validation engines (40) | RUL MAE | RUL RMSE |
 | --- | --- | --- |
-| Validation RUL RMSE (cycles) | **13.8** | 41.7 |
-| Validation RUL MAE (cycles) | **9.9** | – |
-| Official test RUL RMSE, 200 engines (cycles) | **15.4** | see metrics.json |
-| Official test RUL MAE (cycles) | **10.8** | – |
-| Failure precision / recall at 0.5 | 0.86 / 0.95 | – |
+| **Random forest** | **9.94** | **13.78** |
+| Linear regression | 14.82 | 18.11 |
+| Mean RUL | 36.37 | 41.66 |
 
-Linear-regression and threshold-rule results, warning lead time, missed failures and the NASA asymmetric score are in `outputs/metrics.json`. The full trade-off curve is in `outputs/threshold_curve.csv` and `outputs/figures/threshold_tradeoff.png`.
+| Official NASA test, 200 engines (last cycle) | Random forest | Mean-RUL baseline |
+| --- | --- | --- |
+| RUL RMSE / MAE (cycles) | **15.25 / 10.67** | 43.0 RMSE |
+| NASA asymmetric score | 1,392 | – |
+
+| Failure warning, threshold 0.6 | Random forest | Threshold rule (s11) |
+| --- | --- | --- |
+| Recall / precision / F1 | **0.901 / 0.928 / 0.914** | 0.678 / 0.928 / 0.784 |
+| Missed failures (engines) | **0 of 40** | 0 of 40 |
+| Median warning lead time | **30.5 cycles** | 20.5 cycles |
+| Engines warned ≥ 10 cycles ahead | **100%** | 92.5% |
+
+The full trade-off curve is in `outputs/threshold_curve.csv` and `outputs/figures/threshold_tradeoff.png`.
 
 ## Choosing the alert threshold (missed failures vs unnecessary maintenance)
 A **missed failure** (false negative) risks an in-flight shutdown and unplanned downtime. A **false alarm** costs one unnecessary inspection. Because a miss is far more costly, we pick a threshold that keeps recall high (about 0.9 or more) and accept some extra inspections. The default in `config.yaml` is 0.6 for "Inspect now" and 0.3 for "Schedule". The safety rule overrides both: predicted RUL under 15 cycles always means **Inspect now**.
 
-## Error analysis
-`outputs/error_analysis.csv` breaks MAE down by dataset and true-RUL band. Expected pattern:
-- **Largest errors at high RUL (91–125).** Early in life there is little degradation signal, so the model is unsure. This matters least, because no action is needed then.
-- **Smallest errors near failure (0–30).** That is where decisions are made.
-- **FD003 is slightly harder than FD001.** It has two fault modes (HPC + fan), so degradation patterns vary more.
+## Error analysis (`outputs/error_analysis.csv`)
+- **Near failure (0–30 cycles): MAE about 4 cycles.** This is where decisions are made.
+- **Mid-life (61–90 cycles): MAE about 18 cycles, the largest.** Degradation is faint and noisy. Here the model tends to predict **too much** life left (mean error +11.5 FD001, +16.5 FD003), the risky direction, so we use a high-recall threshold and the RUL < 15 safety override.
+- **Healthy (91–125): slight under-prediction** (mean error −7.4 / −4.4), the safe direction.
+- **FD001 and FD003 perform similarly** despite FD003's two fault modes.
 
 ## Explainability
 - Global: random-forest feature importance (saved in the model bundle).
