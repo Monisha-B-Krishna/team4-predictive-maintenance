@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Data and generated outputs (never commit these; data/sample/ IS committed)
+data/raw/*
+data/validated/*
+data/curated/*
+data/quarantine/*
+outputs/*
+models/*
+!**/.gitkeep
+
+# Spark / logs / secrets
+spark-warehouse/
+metastore_db/
+derby.log
+*.log
+.env
+.DS_Store

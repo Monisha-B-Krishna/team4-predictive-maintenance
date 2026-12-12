@@ -1,0 +1,11 @@
+# Pinned versions. If one fails to install on your laptop, tell Monisha (don't change this file yourself).
+pyspark==3.5.3
+pandas==2.2.3
+pyarrow==17.0.0
+numpy==1.26.4
+scikit-learn==1.5.2
+lightgbm==4.5.0
+plotly==5.24.1
+streamlit==1.40.0
+pyyaml==6.0.2
+pytest==8.3.3

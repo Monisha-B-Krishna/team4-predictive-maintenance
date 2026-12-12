@@ -1,0 +1,18 @@
+# Replace the usernames below with real GitHub usernames.
+# GitHub automatically requests a review from the owner of the files a PR changes.
+*                            @monisha-username
+/scripts/download_data.py    @navaneeth-username
+/src/quality/                @navaneeth-username
+/tests/test_validate.py      @navaneeth-username
+/src/models/baseline.py      @christina-username
+/src/models/evaluate.py      @christina-username
+/tests/test_models.py        @christina-username
+/app/pages/2_*               @jerish-username
+/app/pages/3_*               @jerish-username
+/app/pages/4_*               @jerish-username
+/app/pages/5_*               @jerish-username
+/app/components/charts.py    @jerish-username
+/tests/test_integration.py   @jerish-username
+/docs/business_case.md       @shamritha-username
+/docs/requirements.md        @shamritha-username
+/docs/kpis.md                @shamritha-username

@@ -1,0 +1,37 @@
+# Shared settings. Owner: Monisha. Ask before changing a key: other code depends on these names.
+
+paths:
+  raw_input: data/raw/CMAPSSData      # where download_data.py unzips the NASA files
+  sample_input: data/sample           # small committed sample used by --sample and tests
+  raw: data/raw/readings.parquet
+  test_rul: data/raw/test_rul.parquet
+  validated: data/validated/readings.parquet
+  quarantine: data/quarantine/readings.parquet
+  features: data/curated/features.parquet
+  asset_summary: data/curated/asset_summary.parquet
+  predictions: outputs/predictions.parquet
+  metrics: outputs/metrics.json
+  data_quality_report: outputs/data_quality_report.json
+  log: outputs/pipeline.log
+  models_dir: models
+
+datasets: [FD001]                     # core v1 uses FD001 only; later: [FD001, FD002, FD003, FD004]
+
+features:
+  windows: [5, 10, 20]                # rolling window sizes, in cycles
+  # Provisional: FD001 sensors that barely change are left out.
+  # Navaneeth's profiling confirms or changes this list.
+  kept_sensors: [s2, s3, s4, s7, s8, s9, s11, s12, s13, s14, s15, s17, s20, s21]
+
+labels:
+  rul_cap: 125                        # RUL above this is treated as "healthy" (common C-MAPSS practice)
+  horizon: 30                         # fail_within_h = 1 when RUL <= horizon
+
+policy:
+  risk_thresholds: {high: 0.6, medium: 0.3}   # Christina recommends final values
+  inspect_now_if_rul_below: 15                # safety rule
+
+spark:
+  master: "local[*]"
+  shuffle_partitions: 8
+  driver_memory: 2g
