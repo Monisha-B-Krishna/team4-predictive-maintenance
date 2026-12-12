@@ -11,6 +11,20 @@ from src.common.config import load_config  # noqa: E402
 
 CFG = load_config()
 P = CFG["paths"]
+DEMO = Path(__file__).resolve().parents[2] / "demo_data"   # committed snapshot, used when outputs/ is empty (cloud)
+
+
+def _pick(path) -> Path | None:
+    """The real output file if the pipeline has been run here, else the committed demo snapshot."""
+    path = Path(path)
+    if path.exists():
+        return path
+    demo = DEMO / path.name
+    return demo if demo.exists() else None
+
+
+def using_snapshot() -> bool:
+    return not Path(P["predictions"]).exists() and (DEMO / Path(P["predictions"]).name).exists()
 
 
 def _missing(path) -> None:
@@ -20,18 +34,20 @@ def _missing(path) -> None:
 
 @st.cache_data
 def load_predictions() -> pd.DataFrame | None:
-    return pd.read_parquet(P["predictions"]) if Path(P["predictions"]).exists() else None
+    f = _pick(P["predictions"])
+    return pd.read_parquet(f) if f else None
 
 
 @st.cache_data
 def load_asset_summary() -> pd.DataFrame | None:
-    return pd.read_parquet(P["asset_summary"]) if Path(P["asset_summary"]).exists() else None
+    f = _pick(P["asset_summary"])
+    return pd.read_parquet(f) if f else None
 
 
 @st.cache_data
 def load_json(key: str) -> dict | None:
-    path = Path(P[key])
-    return json.loads(path.read_text()) if path.exists() else None
+    f = _pick(P[key])
+    return json.loads(f.read_text()) if f else None
 
 
 def is_mock(df: pd.DataFrame | None) -> bool:
@@ -42,15 +58,16 @@ def is_mock(df: pd.DataFrame | None) -> bool:
 def load_engine_history(unit_id: str, columns: tuple[str, ...]) -> pd.DataFrame:
     """One engine's full cycle history (selected columns only) from the curated features."""
     cols = list(dict.fromkeys(("unit_id", "cycle") + tuple(columns)))
-    df = pd.read_parquet(P["features"], columns=cols, filters=[("unit_id", "==", unit_id)])
+    src = P["features"] if Path(P["features"]).exists() else DEMO / "engine_history.parquet"
+    df = pd.read_parquet(src, columns=cols, filters=[("unit_id", "==", unit_id)])
     return df.sort_values("cycle")
 
 
 @st.cache_data
 def load_output_csv(name: str) -> pd.DataFrame | None:
     """A CSV written next to metrics.json, e.g. threshold_curve.csv or error_analysis.csv."""
-    path = Path(P["metrics"]).parent / name
-    return pd.read_csv(path) if path.exists() else None
+    f = _pick(Path(P["metrics"]).parent / name)
+    return pd.read_csv(f) if f else None
 
 
 @st.cache_data
@@ -58,6 +75,9 @@ def load_healthy_levels() -> dict:
     """Mean and std of each kept sensor while engines are still healthy (training engines, RUL at the cap).
     Used to draw the 'normal range' band on sensor charts."""
     sensors = CFG["features"]["kept_sensors"]
+    if not Path(P["features"]).exists():
+        demo = DEMO / "healthy_levels.json"
+        return {k: tuple(v) for k, v in json.loads(demo.read_text()).items()} if demo.exists() else {}
     df = pd.read_parquet(P["features"], columns=["split", "rul"] + sensors, filters=[("split", "==", "train")])
     healthy = df[df["rul"] == df["rul"].max()]
     return {s: (float(healthy[s].mean()), float(healthy[s].std())) for s in sensors}

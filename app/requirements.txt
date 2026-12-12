@@ -1,0 +1,8 @@
+# Used by Streamlit Community Cloud for the online app only (no Spark needed: it reads demo_data/).
+# The full project's requirements are in the repo-root requirements.txt.
+streamlit==1.68.0
+pandas==2.2.3
+numpy==1.26.4
+pyarrow==17.0.0
+plotly==5.24.1
+pyyaml==6.0.2
