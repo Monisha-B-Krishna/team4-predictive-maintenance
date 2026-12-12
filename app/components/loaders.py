@@ -51,3 +51,13 @@ def load_output_csv(name: str) -> pd.DataFrame | None:
     """A CSV written next to metrics.json, e.g. threshold_curve.csv or error_analysis.csv."""
     path = Path(P["metrics"]).parent / name
     return pd.read_csv(path) if path.exists() else None
+
+
+@st.cache_data
+def load_healthy_levels() -> dict:
+    """Mean and std of each kept sensor while engines are still healthy (training engines, RUL at the cap).
+    Used to draw the 'normal range' band on sensor charts."""
+    sensors = CFG["features"]["kept_sensors"]
+    df = pd.read_parquet(P["features"], columns=["split", "rul"] + sensors, filters=[("split", "==", "train")])
+    healthy = df[df["rul"] == df["rul"].max()]
+    return {s: (float(healthy[s].mean()), float(healthy[s].std())) for s in sensors}

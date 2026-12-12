@@ -1,0 +1,22 @@
+# App theme. Run `streamlit run app/streamlit_app.py` from the repo root so this file is picked up.
+[theme]
+base = "light"
+primaryColor = "#24315E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5F9"
+textColor = "#1C2233"
+linkColor = "#7A5C99"
+borderColor = "#E3E6EE"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+font = "sans-serif"
+chartCategoricalColors = ["#24315E", "#1E9E78", "#E39A1B", "#C0392B", "#7A5C99"]
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
