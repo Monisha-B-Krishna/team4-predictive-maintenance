@@ -34,7 +34,7 @@ def sensor_panel(history: pd.DataFrame, sensor: str, healthy: tuple[float, float
                                  marker=dict(size=10, color=JADE, opacity=0.35, symbol="square")))
     fig = _style(fig, 280)
     fig.update_layout(title=dict(text=sensor_label(sensor), font=dict(size=14, color=INK), x=0, y=0.97),
-                      margin=dict(t=40, b=10, l=10, r=10))
+                      margin=dict(t=40, b=70, l=10, r=10), legend=dict(orientation="h", y=-0.38), height=320)
     fig.update_xaxes(title_text="Cycles flown")
     return fig
 
