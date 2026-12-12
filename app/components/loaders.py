@@ -36,3 +36,18 @@ def load_json(key: str) -> dict | None:
 
 def is_mock(df: pd.DataFrame | None) -> bool:
     return df is not None and "model_version" in df and (df["model_version"] == "MOCK").any()
+
+
+@st.cache_data
+def load_engine_history(unit_id: str, columns: tuple[str, ...]) -> pd.DataFrame:
+    """One engine's full cycle history (selected columns only) from the curated features."""
+    cols = list(dict.fromkeys(("unit_id", "cycle") + tuple(columns)))
+    df = pd.read_parquet(P["features"], columns=cols, filters=[("unit_id", "==", unit_id)])
+    return df.sort_values("cycle")
+
+
+@st.cache_data
+def load_output_csv(name: str) -> pd.DataFrame | None:
+    """A CSV written next to metrics.json, e.g. threshold_curve.csv or error_analysis.csv."""
+    path = Path(P["metrics"]).parent / name
+    return pd.read_csv(path) if path.exists() else None

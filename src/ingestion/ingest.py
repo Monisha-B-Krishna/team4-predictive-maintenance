@@ -60,15 +60,17 @@ def run(spark: SparkSession, cfg: dict, sample: bool = False, logger=None) -> di
         for split in ("train", "test"):
             f = Path(in_dir) / f"{split}_{ds}.txt"
             if not f.exists():
-                if split == "train":
+                if split == "train" and not sample:
                     raise FileNotFoundError(f"Missing {f}. Run scripts/download_data.py first (or use --sample).")
-                logger.warning("No %s, skipping test split for %s", f.name, ds)
+                logger.warning("ingest: no %s in %s, skipping %s %s", f.name, in_dir, ds, split)
                 continue
             frames.append(parse_cmapss_text(spark, f, ds, split))
         rul_file = Path(in_dir) / f"RUL_{ds}.txt"
         if rul_file.exists():
             rul_frames.append(parse_test_rul(spark, rul_file, ds))
 
+    if not frames:
+        raise FileNotFoundError(f"No C-MAPSS files found in {in_dir}")
     df = frames[0]
     for other in frames[1:]:
         df = df.unionByName(other)

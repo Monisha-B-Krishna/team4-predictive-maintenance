@@ -13,9 +13,13 @@ paths:
   metrics: outputs/metrics.json
   data_quality_report: outputs/data_quality_report.json
   log: outputs/pipeline.log
+  val_predictions: outputs/val_predictions.parquet
+  sensor_ranges: config/sensor_ranges.yaml
   models_dir: models
 
-datasets: [FD001]                     # core v1 uses FD001 only; later: [FD001, FD002, FD003, FD004]
+# FD001 and FD003 run at one operating condition (sea level). FD002/FD004 mix 6 conditions and need
+# per-condition normalisation first: listed in the roadmap, not in this version.
+datasets: [FD001, FD003]
 
 features:
   windows: [5, 10, 20]                # rolling window sizes, in cycles
@@ -27,9 +31,18 @@ labels:
   rul_cap: 125                        # RUL above this is treated as "healthy" (common C-MAPSS practice)
   horizon: 30                         # fail_within_h = 1 when RUL <= horizon
 
+model:
+  version: rf_v1
+  n_estimators: 150
+  max_depth: 12
+  min_samples_leaf: 5
+  max_features: 0.3          # each split looks at 30% of features: faster, and usually no less accurate
+  random_state: 42
+
 policy:
   risk_thresholds: {high: 0.6, medium: 0.3}   # Christina recommends final values
   inspect_now_if_rul_below: 15                # safety rule
+  schedule_buffer_cycles: 15                  # plan maintenance this many cycles before predicted failure
 
 spark:
   master: "local[*]"

@@ -16,11 +16,22 @@ from src.common.logger import get_logger
 from src.common.spark_session import get_spark
 from src.features import build_features
 from src.ingestion import ingest
-from src.models import predict, train
-from src.quality import validate
+from src.models import evaluate, predict, train
+from src.quality import profile, validate
 
-ALL_STEPS = ["ingest", "validate", "features", "train", "predict"]
-DEFAULT_STEPS = ["ingest", "validate", "features"]  # add train,predict once core v1 has them
+ALL_STEPS = ["ingest", "validate", "profile", "features", "train", "evaluate", "predict"]
+DEFAULT_STEPS = ALL_STEPS
+
+
+def _run_of(module):
+    """A module's run() function, or a stand-in that says the step is not written yet."""
+    if hasattr(module, "run"):
+        return module.run
+
+    def missing(*_a, **_k):
+        raise NotImplementedError(f"{module.__name__}.run() does not exist yet")
+
+    return missing
 
 
 def main(argv=None) -> int:
@@ -40,17 +51,22 @@ def main(argv=None) -> int:
 
     spark = get_spark(cfg=cfg)
     runners = {
-        "ingest": lambda: ingest.run(spark, cfg, sample=args.sample, logger=log),
-        "validate": lambda: validate.run(spark, cfg, logger=log),
-        "features": lambda: build_features.run(spark, cfg, logger=log),
-        "train": lambda: train.run(spark, cfg, logger=log),
-        "predict": lambda: predict.run(spark, cfg, logger=log),
+        "ingest": lambda: _run_of(ingest)(spark, cfg, sample=args.sample, logger=log),
+        "validate": lambda: _run_of(validate)(spark, cfg, logger=log),
+        "profile": lambda: _run_of(profile)(spark, cfg, logger=log),
+        "features": lambda: _run_of(build_features)(spark, cfg, logger=log),
+        "train": lambda: _run_of(train)(spark, cfg, logger=log),
+        "evaluate": lambda: _run_of(evaluate)(spark, cfg, logger=log),
+        "predict": lambda: _run_of(predict)(spark, cfg, logger=log),
     }
     log.info("pipeline: start, steps=%s, sample=%s", steps, args.sample)
     for step in steps:
         t0 = time.time()
         try:
             result = runners[step]()
+        except NotImplementedError as e:  # a teammate's step not written yet: skip it, don't break the run
+            log.warning("pipeline: step '%s' SKIPPED (not implemented yet: %s)", step, e)
+            continue
         except Exception as e:  # stop at the first failure, say where, exit non-zero
             log.exception("pipeline: step '%s' FAILED: %s", step, e)
             spark.stop()

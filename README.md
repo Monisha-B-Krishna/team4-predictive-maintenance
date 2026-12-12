@@ -26,32 +26,34 @@ pip install -r requirements.txt
 python scripts/check_setup.py          # must print ALL GOOD
 ```
 
-## 2. Run
+## 2. Get the data
 
+Download "NASA Turbofan Jet Engine Data Set" from Kaggle (zip), then:
 ```bash
-python scripts/make_synthetic_sample.py               # only until the real sample is committed
-python -m src.pipeline.run_pipeline --sample          # sample data
-python -m src.pipeline.run_pipeline                   # full data (after scripts/download_data.py)
-python scripts/make_mock_outputs.py                   # fake predictions for app work (until predict.py exists)
-streamlit run app/streamlit_app.py
-pytest                                                # all tests
+python scripts/download_data.py --zip "/path/to/archive.zip"     # must end with ALL FILES OK
 ```
 
-Logs go to the console and `outputs/pipeline.log`.
+## 3. Run
 
-## 3. Status
+```bash
+python -m src.pipeline.run_pipeline --sample          # 1-minute check on the committed real-data sample
+python -m src.pipeline.run_pipeline                   # full run: FD001 + FD003 (3–7 min)
+streamlit run app/streamlit_app.py                    # app at http://localhost:8501
+pytest                                                # unit, data-quality and integration tests
+```
 
-| Part | Status |
-| --- | --- |
-| Repo, config, Spark session, logger, schema | Done |
-| Ingest (`src/ingestion/ingest.py`) + tests | Done (core v1) |
-| Spark features + RUL labels (`src/features/build_features.py`) + tests | Done (core v1) |
-| Pipeline runner, mock outputs, app skeleton, Fleet Overview page | Done (core v1) |
-| Validation, profiling | TODO Navaneeth (pass-through placeholder for now) |
-| train.py / predict.py | TODO Monisha (Days 6–9) |
-| Baselines, evaluation | TODO Christina |
-| Pages 2–5, charts, integration test | TODO Jerish |
-| Business docs | TODO Shamritha |
+Steps: ingest → validate → profile → features → train → evaluate → predict. Logs: console + `outputs/pipeline.log`.
+Outputs: `outputs/predictions.parquet`, `outputs/metrics.json`, `outputs/figures/`, `outputs/data_quality_report.json`.
+
+| Part | Owner | Status |
+| --- | --- | --- |
+| Repo, config, Spark session, ingest, Spark features, train, predict, pipeline, app skeleton + Fleet Overview | Monisha | Done |
+| Download script, validation + quarantine, profiling, sensor ranges, data-quality tests, dataset card, data dictionary | Navaneeth | Done |
+| Baselines, evaluation, threshold trade-off, error analysis, model tests, model card | Christina | Done |
+| Asset Detail, Worklist, Cost Scenarios, Data Status pages, charts, integration test, architecture, runbook | Jerish | Done |
+| Proposal, business case, requirements, KPIs, cost scenarios, UAT, responsible use, cost estimate, report | Shamritha | Done |
+
+Docs: `docs/` (start with `business_case.md`, `architecture.md`, `model_card.md`, `runbook.md`).
 
 ## 4. How we work
 
